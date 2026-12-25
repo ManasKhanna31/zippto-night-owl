@@ -3,10 +3,11 @@
 *{box-sizing:border-box}body{margin:0;background:#f1f4f7;color:#122739;font:15px system-ui;font-variant-numeric:tabular-nums}main,header{max-width:1180px;margin:auto;padding:24px}section{background:#102636;color:white}nav,.row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}nav{justify-content:space-between}a{color:inherit;text-decoration:underline;text-underline-offset:4px}b.logo{letter-spacing:3px;color:#7de9c8}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-2px;margin:28px 0 4px}header p{color:#c9dbe7}label{flex:1;font-size:13px;font-weight:600}select,input,button{display:block;font:inherit;border:1px solid #cad5df;border-radius:7px;background:white;color:inherit;padding:11px;margin-top:6px;width:100%}button{cursor:pointer;background:#125f59;color:white;width:auto}#cards{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:22px 0}article,.panel{background:white;border:1px solid #dde5eb;padding:18px;border-radius:13px;min-width:0}article strong{display:block;font-size:clamp(18px,2vw,26px);margin-top:9px;letter-spacing:-.8px}small,footer{color:#506477}h2{font-size:19px;margin:0 0 16px}.panel{margin-bottom:16px;overflow:auto}.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}.bar{display:grid;grid-template-columns:100px auto 80px;gap:8px;margin:10px 0;align-items:center;font-size:13px;text-align:right}.track{background:#eef3f6;height:13px;border-radius:4px;position:relative}.track i{display:block;height:100%;background:#148375;border-radius:3px;position:absolute}.neg{color:#ba402d}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap}td,th{padding:10px;border-bottom:1px solid #e3eaf0}th{font-size:13px}td:first-child,th:first-child{text-align:left}td a{color:#006860}form{display:flex;gap:8px}footer{line-height:1.7}#answer{font-weight:600;color:#12675b}
 @media(max-width:950px){#cards{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr}}@media(max-width:600px){#cards{grid-template-columns:1fr 1fr}main,header{padding:15px}article{padding:12px}label{min-width:42%}.bar{grid-template-columns:80px auto 65px}}
 </style>
-<section><header><nav><b class="logo">◒ ZIPPTO</b><div class="row"><a href="report.pdf">Report</a><a href="memo.pdf">CFO memo</a><a href="https://github.com/ManasKhanna31/zippto-night-owl/blob/main/answers.md">12 answers + SQL</a><a href="streamlit.html">Streamlit</a></div></nav>
+<section><header><nav><b class="logo">◒ ZIPPTO</b><div class="row"><a href="report.pdf">Report</a><a href="memo.pdf">CFO memo</a><a href="https://github.com/ManasKhanna31/zippto-night-owl/blob/main/answers.md">12 answers + SQL</a><a href="streamlit.html">Pricing simulator + Streamlit ↗</a></div></nav>
 <h1>Night Owl economics</h1><p>28 Sep – 22 Nov 2026 &nbsp; / &nbsp; IST &nbsp; / &nbsp; Delivered orders</p>
-<p style="color:#8af2d0">Across all cities, nights lost ₹21.52 per order. Daytime earned ₹97.17.</p></header></section>
+<p style="color:#8af2d0">Nights lost ₹6.32 lakh. Charging everyone ₹25 could recover ₹2.63 lakh at the tested demand rate.</p></header></section>
 <main><div class="row" id="filters"></div><div id="cards">Loading data…</div>
+<div class="panel"><h2>From basket to contribution · per order</h2><div id="bridge" class="row"></div></div>
 <div class="charts"><div class="panel"><h2>Orders by week</h2><div id="trend"></div></div><div class="panel"><h2>Contribution per order · ₹</h2><div id="bars"></div><small>Red bars show losses. Select a city to compare stores.</small></div></div>
 <div class="panel"><h2 id="heading"></h2><table><thead><tr><th>Location</th><th>Orders</th><th>GMV</th><th>AOV</th><th>CM/order</th><th>Repeat</th><th>On time</th><th>Total CM</th></tr></thead><tbody id="detail"></tbody></table><p id="note"></p></div>
 <div class="panel"><h2>Ask the data</h2><small>Keyword lookup using current filters. Try “night margin in Mumbai week 3 control” or “day repeat rate all cities”.</small><form><input aria-label="Question" required placeholder="Ask about one KPI"><button>Ask</button></form><div id="answer" aria-live="polite"></div></div>
@@ -14,7 +15,7 @@
 <script>
 const el=id=>document.getElementById(id),cities=['Bengaluru','Gurugram','Hyderabad','Mumbai'],weeks=[1,2,3,4,5,6,7,8],dates=['28 Sep','5 Oct','12 Oct','19 Oct','26 Oct','2 Nov','9 Nov','16 Nov']
 const choices={city:cities,band:['Night','Day'],week:weeks,arm:['control','free_delivery']},labels=['City','Hour band','Launch week','Experiment']
-const num=(n,d=0)=>n.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}),rs=n=>'₹'+num(n,2),pct=n=>num(n*100,2)+'%'
+const num=(n,d=0)=>n.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}),rs=n=>(n<0?'−':'')+'₹'+num(Math.abs(n),2),pct=n=>num(n*100,2)+'%'
 const metrics={orders:['Orders',num],gmv:['GMV',v=>'₹'+num(v)],aov:['AOV',rs],margin:['CM / order',rs],repeat:['Repeat',pct],on_time:['On time',pct],total:['Total CM',rs],refund:['Refunds',rs]}
 let data,sel={},store='All'
 function lookup(s,location='All'){return data.find(r=>r.store_id===location&&Object.keys(choices).every(k=>String(r[k])===String(s[k])))}
@@ -25,6 +26,7 @@ function render(){
  let r=lookup(sel,store)
  if(!r){store='All';r=lookup(sel)}
  el('cards').innerHTML=Object.entries(metrics).slice(0,6).map(([k,[title,fmt]])=>`<article><small>${title}</small><strong class="${r[k]<0?'neg':''}">${fmt(r[k])}</strong></article>`).join('')
+ el('bridge').textContent='22% × ('+rs(r.aov)+' GMV − '+rs(r.discount)+' discount) + '+rs(r.fee)+' fee = '+rs(r.revenue)+' revenue. Less '+rs(r.rider)+' rider, '+rs(r.pack)+' packaging and '+rs(r.fixed/r.orders)+' store cost = '+rs(r.margin)+' contribution.'
  const city=sel.city, all=city==='All'
  let rows=data.filter(v=>['band','week','arm'].every(k=>String(v[k])===sel[k])&&(all?v.city!='All'&&v.store_id=='All':v.city===city&&v.store_id!='All')).sort((a,b)=>b.margin-a.margin)
  let trend=weeks.map(w=>lookup({...sel,week:w},store))
@@ -42,7 +44,7 @@ document.querySelector('form').onsubmit=e=>{
  const q=document.querySelector('input').value.toLowerCase(),s={...sel}
 
  const key=['refund','total','repeat','on_time','margin','aov','gmv','orders'][[/refund/,/total (cm|margin)/,/repeat/,/on.?time/,/margin|cm|profit/,/aov|average/,/gmv/,/orders?/].findIndex(p=>p.test(q))]
- if(!key||/compare|versus|forecast|why|lift|week (0|9|\d\d)/.test(q)){el('answer').textContent='Ask for a single dashboard metric, city, band, week and group.';return}
+ if(!key||/net gmv|refund rate|compare|versus|forecast|why|lift|week (0|9|\d\d)/.test(q)){el('answer').textContent='Ask for a single dashboard metric, city, band, week and group.';return}
  s.city=cities.find(c=>q.includes(c.toLowerCase()))||(/all cities/.test(q)?'All':s.city)
  s.band=/night/.test(q)?'Night':/day/.test(q)?'Day':s.band
  s.week=q.match(/week ([1-8])/)?.[1]||(/all weeks/.test(q)?'All':s.week)

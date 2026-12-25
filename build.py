@@ -125,6 +125,8 @@ test('Day/user',u.day)
 test('All variable/user',per(x,'variable'))
 for i in range(1,9): test('W'+str(i),per(n[n.week==i]))
 test('Late minus early', (per(n[n.week>4])-per(n[n.week<=4]))/4)
+from policy import analyze
+policy=analyze(u,n,x,stores,fee,test,per)
 t=pd.DataFrame(tests,columns=['metric','control','free','delta','low','high','p'])
 print(t.round(6).to_string(index=False))
 t.to_csv('experiment.csv',index=False)
@@ -140,7 +142,7 @@ for length in range(6):
     for subset in combinations(keys,length):
         if 'store_id' in subset and 'city' not in subset: continue
         g=x.groupby(list(subset) or [np.zeros(len(x))])
-        frame=g.agg(orders=('gmv','size'),gmv=('gmv','sum'),aov=('gmv','mean'),margin=('cm','mean'),on_time=('ontime','mean'),buyers=('customer_id','nunique'),total=('cm','sum'),refund=('refund','sum'),fixed=('fixed','sum'))
+        frame=g.agg(orders=('gmv','size'),gmv=('gmv','sum'),aov=('gmv','mean'),margin=('cm','mean'),on_time=('ontime','mean'),revenue=('revenue','mean'),discount=('discount','mean'),fee=('delivery_fee','mean'),rider=('rider','mean'),pack=('pack','mean'),buyers=('customer_id','nunique'),total=('cm','sum'),refund=('refund','sum'),fixed=('fixed','sum'))
         repeats=x.groupby(list(subset)+['customer_id']).size().ge(2)
         frame['repeat']=repeats.groupby(level=list(range(length))).mean() if subset else repeats.mean()
         if subset: frame=frame.reset_index()
@@ -156,6 +158,9 @@ beta=inv@X.T@u.n.values
 res=u.n.values-X@beta
 se=np.sqrt(((X@inv[:,1]*res)**2).sum()*len(u)/(len(u)-X.shape[1]))
 print('Adjusted frequency',beta[1],beta[1]-1.96*se,beta[1]+1.96*se)
+assert np.isclose(answers[11][1][0]['free'],u.n[free].mean(),atol=1e-6)
+assert np.isclose(answers[11][1][0]['control'],u.n[~free].mean(),atol=1e-6)
+assert not raw.loc[raw.status=='DELIVERED','delivered_minutes'].isna().any()
 print('Raw exact repeats',raw.duplicated().sum(),'raw canonical aliases',raw.groupby('city').size())
 print('post refunds',x.refund.gt(0).sum(),'test clean by status',raw.drop_duplicates('order_id').query('is_test==True').status.value_counts())
 assert len(x)==173726 and len(d)==316981 and len(refund)==10005

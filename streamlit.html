@@ -1,9 +1,10 @@
 <!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Night Owl | Streamlit</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.css">
 <body style="margin:0"><div style="font:14px system-ui;padding:10px;background:#102636;color:white">Zippto / Streamlit loads Python in your browser. &nbsp; <a href="./" style="color:#8af2d0">Open the lightweight dashboard</a></div>
-<div id="root" style="height:94vh">Loading Streamlit…</div>
+<div id="root" style="height:94vh"><main style="max-width:760px;margin:8vh auto;padding:32px;color:#102c40;font:18px/1.6 system-ui"><b style="color:#08796d;letter-spacing:3px">ZIPPTO / NIGHT OWL</b><h1>₹6.32 lakh lost in eight weeks</h1><p>Each night order earned ₹48.71 before staffing and absorbed ₹70.23 of store costs.</p><progress style="accent-color:#08796d"></progress><p>Loading the interactive pricing model and experiment. The first visit downloads Python.</p><a href="./">Open the fast dashboard</a>　<a href="report.pdf">Read the analysis</a></main></div>
 <script type="module">
 import {mount} from 'https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.js'
-const [app,cube]=await Promise.all(['app.py','cube.json'].map(url=>fetch(url).then(r=>r.text())))
-mount({entrypoint:'app.py',files:{'app.py':app,'cube.json':cube}},document.getElementById('root'))
+const paths=['app.py','cube.json','policy.csv','experiment.csv','explore.py','answers.md']
+const files=Object.fromEntries(await Promise.all(paths.map(async url=>[url,await (await fetch(url)).text()])))
+mount({entrypoint:'app.py',files},document.getElementById('root'))
 </script></body></html>
