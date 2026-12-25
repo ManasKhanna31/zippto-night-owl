@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Night Owl | Streamlit</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.css">
+<body style="margin:0"><div style="font:14px system-ui;padding:10px;background:#102636;color:white">Zippto / Streamlit loads Python in your browser. &nbsp; <a href="./" style="color:#8af2d0">Open the lightweight dashboard</a></div>
+<div id="root" style="height:94vh">Loading Streamlit…</div>
+<script type="module">
+import {mount} from 'https://cdn.jsdelivr.net/npm/@stlite/browser@0.85.1/build/stlite.js'
+const [app,cube]=await Promise.all(['app.py','cube.json'].map(url=>fetch(url).then(r=>r.text())))
+mount({entrypoint:'app.py',files:{'app.py':app,'cube.json':cube}},document.getElementById('root'))
+</script></body></html>
